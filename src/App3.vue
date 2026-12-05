@@ -159,6 +159,45 @@ function addToCart() {
       </section>
     </main>
   </div>
+  <footer class="socials-footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="logo">NEW WORKS.</div>
+          <p class="footer-tagline">Copenhagen based design brand.</p>
+        </div>
+
+        <div class="footer-nav-columns">
+          <div class="footer-col">
+            <h4>Navigation</h4>
+            <a href="#">Shop</a>
+            <a href="#">Collections</a>
+            <a href="#">About</a>
+            <a href="#">Inspirations</a>
+          </div>
+
+          <div class="footer-col">
+            <h4>Customer Care</h4>
+            <a href="#">Contact</a>
+            <a href="#">Shipping & Returns</a>
+            <a href="#">FAQ</a>
+            <a href="#">Terms & Conditions</a>
+          </div>
+
+          <div class="footer-col">
+            <h4>Socials</h4>
+            <a href="#">Instagram</a>
+            <a href="#">Pinterest</a>
+            <a href="#">LinkedIn</a>
+            <a href="#">Facebook</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 New Works. All rights reserved.</span>
+        <span>Copenhagen, Denmark</span>
+      </div>
+    </footer>
 </template>
 
 <style>
@@ -390,5 +429,59 @@ a {
     .tiles-grid {
         grid-template-columns: 1fr;
     }
+}
+  .socials-footer {
+background-color: #ededed;
+padding: 70px 40px 40px 40px;
+border-top: 1px solid #dbdbdb;
+}
+.footer-top {
+display: flex;
+justify-content: space-between;
+margin-bottom: 60px;
+}
+.footer-brand .logo {
+position: static;
+margin-bottom: 12px;
+}
+.footer-tagline {
+font-size: 12px;
+color: #777777;
+}
+.footer-nav-columns {
+display: flex;
+gap: 80px;
+}
+.footer-col {
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+.footer-col h4 {
+font-size: 12px;
+font-weight: 600;
+color: #000000;
+margin-bottom: 6px;
+}
+.footer-col a {
+font-size: 12px;
+color: #777777;
+transition: color 0.2s ease;
+}
+.footer-col a:hover {
+color: #000000;
+}
+.footer-bottom {
+display: flex;
+justify-content: space-between;
+font-size: 11px;
+color: #888888;
+padding-top: 25px;
+border-top: 1px solid #dbdbdb;
+}
+@media (max-width: 1024px) {
+.tiles-grid {
+grid-template-columns: repeat(2, 1fr);
+}
 }
 </style>
