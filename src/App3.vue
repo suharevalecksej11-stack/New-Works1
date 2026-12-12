@@ -1,8 +1,49 @@
-<script setup>
-import { ref } from 'vue'
+<script setup lang="ts">
+import { ref, computed } from 'vue'
 import ProductTile from './Comp.vue'
 
-const cartCount = ref(0)
+interface Product {
+  id: number
+  name: string
+  price: string
+  image: string
+  dotColor: string
+  dotBorder: boolean
+}
+
+interface CartItem extends Product {
+  quantity: number
+}
+
+const cartItems = ref<CartItem[]>([])
+const cartOpen = ref(false)
+
+const cartCount = computed(() =>
+  cartItems.value.reduce((sum, item) => sum + item.quantity, 0)
+)
+
+const cartTotal = computed(() =>
+  cartItems.value.reduce(
+    (sum, item) => sum + getPrice(item.price) * item.quantity,
+    0
+  )
+)
+
+function getPrice(price: string): number {
+  return Number(
+    price.replace(/[^\d,.-]/g, '')
+         .replace(/\./g, '')
+         .replace(',', '.')
+  )
+}
+
+function formatPrice(price: number): string {
+  return new Intl.NumberFormat('de-DE', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0
+  }).format(price)
+}
 
 const products = [
   {
@@ -87,25 +128,126 @@ const products = [
   },
 ]
 
-function addToCart() {
-  cartCount.value++
+function addToCart(product: Product) {
+  const existingProduct = cartItems.value.find(
+    item => item.id === product.id
+  )
+
+  if (existingProduct) {
+    existingProduct.quantity++
+  } else {
+    cartItems.value.push({
+      ...product,
+      quantity: 1
+    })
+  }
+
+  cartOpen.value = true
 }
+
+function increaseQuantity(product: CartItem) {
+  product.quantity++
+}
+
+function decreaseQuantity(product: CartItem) {
+  if (product.quantity > 1) {
+    product.quantity--
+  } else {
+    removeFromCart(product.id)
+  }
+}
+
+function removeFromCart(id: number) {
+  cartItems.value = cartItems.value.filter(
+    item => item.id !== id
+  )
+}
+
 </script>
 
 <template>
   <div class="page-wrapper">
     <header class="site-header">
+      <div
+        v-if="cartOpen"
+        class="cart-overlay"
+        @click.self="cartOpen = false"
+      >
+        <aside class="cart-sidebar">
+          <div class="cart-header">
+            <h2>Cart</h2>
+            <button
+              class="cart-close"
+              @click="cartOpen = false"
+            >
+              ×
+            </button>
+          </div>
+          <div v-if="cartItems.length === 0" class="cart-empty">
+            <p>Your cart is empty</p>
+            <span>Add something beautiful to your home.</span>
+          </div>
+          <div v-else class="cart-products">
+            <div
+              v-for="item in cartItems"
+              :key="item.id"
+              class="cart-item"
+            >
+              <div class="cart-image">
+                <img :src="item.image" :alt="item.name">
+              </div>
+              <div class="cart-item-info">
+                <div class="cart-item-top">
+                  <h3>{{ item.name }}</h3>
+                  <span>{{ item.price }}</span>
+                </div>
+                <div class="cart-item-bottom">
+                  <div class="quantity-controls">
+                    <button @click="decreaseQuantity(item)">
+                      −
+                    </button>
+                    <span>{{ item.quantity }}</span>
+                    <button @click="increaseQuantity(item)">
+                      +
+                    </button>
+                  </div>
+                  <button
+                    class="cart-remove"
+                    @click="removeFromCart(item.id)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cart-footer">
+            <div class="cart-total">
+              <span>Total</span>
+              <span>{{ formatPrice(cartTotal) }}</span>
+            </div>
+            <button
+              class="cart-buy"
+              :disabled="cartItems.length === 0"
+            >
+              Buy
+            </button>
+          </div>
+        </aside>
+      </div>
       <div class="logo">NEW WORKS.</div>
       <nav class="main-nav">
         <a href="#">About</a>
-        <a href="Shop.html" class="active">Shop</a>
+        <a href="#" class="active">Shop</a>
         <a href="#">Collections</a>
         <a href="#">Inspirations</a>
       </nav>
       <div class="user-actions">
         <a href="#">Login</a>
         <a href="#">Search</a>
-        <a href="#">Cart ({{ cartCount }})</a>
+        <button class="header-cart" @click="cartOpen = true">
+          Cart ({{ cartCount }})
+        </button>
       </div>
     </header>
 
@@ -128,7 +270,7 @@ function addToCart() {
           :image="product.image"
           :dot-color="product.dotColor"
           :dot-border="product.dotBorder"
-          @add-to-cart="addToCart"
+          @add-to-cart="addToCart(product)"
         />
         
         <div class="banner-tile first-banner"></div>
@@ -141,7 +283,7 @@ function addToCart() {
           :image="product.image"
           :dot-color="product.dotColor"
           :dot-border="product.dotBorder"
-          @add-to-cart="addToCart"
+          @add-to-cart="addToCart(product)"
         />
 
         <div class="banner-tile second-banner"></div>
@@ -154,7 +296,7 @@ function addToCart() {
           :image="product.image"
           :dot-color="product.dotColor"
           :dot-border="product.dotBorder"
-          @add-to-cart="addToCart"
+          @add-to-cart="addToCart(product)"
         />
       </section>
     </main>
@@ -206,7 +348,210 @@ function addToCart() {
     margin: 0;
     padding: 0;
 }
+/* HEADER CART BUTTON */
+.header-cart {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
 
+/* CART OVERLAY */
+.cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.38);
+}
+
+/* CART SIDEBAR */
+.cart-sidebar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 365px;
+  max-width: 100%;
+  height: 100%;
+  background: #f7f7f7;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  animation: cartSlideIn 0.3s ease;
+}
+
+@keyframes cartSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* CART HEADER */
+.cart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.cart-header h2 {
+  font-size: 17px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.cart-close {
+  border: none;
+  background: none;
+  font-size: 27px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+/* EMPTY CART */
+.cart-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.cart-empty p {
+  font-size: 17px;
+}
+
+.cart-empty span {
+  font-size: 12px;
+  color: #777;
+}
+
+/* CART PRODUCTS */
+.cart-products {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.cart-item {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.cart-image {
+  width: 92px;
+  height: 106px;
+  flex-shrink: 0;
+  background: #e8e8e8;
+}
+
+.cart-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cart-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cart-item-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.cart-item-top h3 {
+  font-size: 11px;
+  font-weight: 400;
+  margin: 5px 0;
+}
+
+.cart-item-top span {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.cart-item-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 7px;
+}
+
+.quantity-controls {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.quantity-controls button {
+  background: none;
+  border: none;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+
+.quantity-controls span {
+  font-size: 11px;
+}
+
+.cart-remove {
+  border: none;
+  background: none;
+  font-size: 10px;
+  color: #777;
+  cursor: pointer;
+}
+
+/* CART FOOTER */
+.cart-footer {
+  border-top: 1px solid #ccc;
+  padding-top: 17px;
+  margin-top: auto;
+}
+
+.cart-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+
+.cart-buy {
+  width: 100%;
+  height: 42px;
+  border: none;
+  border-radius: 25px;
+  background: #444;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.cart-buy:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* MOBILE */
+@media (max-width: 480px) {
+  .cart-sidebar {
+    width: 100%;
+    padding: 25px 20px;
+  }
+}
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background-color: #ffffff;
@@ -483,5 +828,7 @@ border-top: 1px solid #dbdbdb;
 .tiles-grid {
 grid-template-columns: repeat(2, 1fr);
 }
+}
+</style>
 }
 </style>
